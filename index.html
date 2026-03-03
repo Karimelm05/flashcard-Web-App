@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Flash card web app — Spaced Repetition</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=DM+Mono:wght@300;400;500&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div class="app">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="logo">
+      <h1>Flash card web app</h1>
+      <span>Spaced Repetition</span>
+    </div>
+    <nav>
+      <div class="nav-item active" onclick="showView('decks')" id="nav-decks">
+        <span class="icon">⬛</span> Decks
+      </div>
+      <div class="nav-item" onclick="showView('stats')" id="nav-stats">
+        <span class="icon">◈</span> Statistics
+      </div>
+      <div class="nav-item" onclick="showView('io')" id="nav-io">
+        <span class="icon">⇄</span> Import / Export
+      </div>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="theme-toggle" onclick="toggleTheme()">
+        <span id="theme-icon">☀</span>
+        <span id="theme-label">Light mode</span>
+      </div>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <main class="main">
+
+    <!-- DECKS VIEW -->
+    <div class="view active" id="view-decks">
+      <div class="page-header">
+        <h2>Your Decks</h2>
+        <p>Select a deck to study or manage cards</p>
+      </div>
+      <div style="margin-bottom:20px">
+        <button class="btn btn-primary" onclick="openCreateDeck()">＋ New Deck</button>
+      </div>
+      <div class="deck-grid" id="deck-grid"></div>
+    </div>
+
+    <!-- DECK DETAIL VIEW -->
+    <div class="view" id="view-deck-detail">
+      <div class="deck-view-header">
+        <div>
+          <button class="btn btn-ghost btn-sm" onclick="showView('decks')" style="margin-bottom:8px">← Back</button>
+          <h2 id="detail-deck-name" class="deck-detail-title"></h2>
+        </div>
+        <div style="display:flex;gap:8px">
+          <button class="btn btn-primary" onclick="startStudy(currentDeckId)">Study Now</button>
+          <button class="btn btn-ghost" onclick="openAddCard()">＋ Card</button>
+        </div>
+      </div>
+      <div id="deck-stats-row" class="deck-stats-row"></div>
+      <div class="card-list" id="card-list"></div>
+    </div>
+
+    <!-- STUDY VIEW -->
+    <div class="view" id="view-study">
+      <div class="study-header">
+        <button class="btn btn-ghost btn-sm" onclick="exitStudy()">← Exit</button>
+        <div class="progress-bar-wrap">
+          <div class="progress-bar-fill" id="study-progress" style="width:0%"></div>
+        </div>
+        <span id="study-counter" class="study-counter">0/0</span>
+      </div>
+
+      <div id="study-area">
+        <div class="flashcard-scene" onclick="flipCard()" id="flashcard-scene">
+          <div class="flashcard-inner" id="flashcard-inner">
+            <div class="flashcard-face front">
+              <div class="card-label">Question</div>
+              <div class="card-content" id="card-question"></div>
+              <div class="card-tags" id="card-tags-front"></div>
+            </div>
+            <div class="flashcard-face back">
+              <div class="card-label">Answer</div>
+              <div class="card-content" id="card-answer"></div>
+            </div>
+          </div>
+        </div>
+
+        <p class="flashcard-hint" id="card-hint">
+          Click card or press <span class="kbd">Space</span> to reveal
+        </p>
+
+        <div class="rating-buttons" id="rating-buttons" style="display:none">
+          <button class="rating-btn" id="btn-again" onclick="rateCard(0)">
+            <span class="rating-label">Again</span>
+            <span class="rating-key">1</span>
+            <span class="rating-interval" id="interval-again"></span>
+          </button>
+          <button class="rating-btn" id="btn-good" onclick="rateCard(3)">
+            <span class="rating-label">Good</span>
+            <span class="rating-key">2</span>
+            <span class="rating-interval" id="interval-good"></span>
+          </button>
+          <button class="rating-btn" id="btn-easy" onclick="rateCard(5)">
+            <span class="rating-label">Easy</span>
+            <span class="rating-key">3</span>
+            <span class="rating-interval" id="interval-easy"></span>
+          </button>
+        </div>
+      </div>
+
+      <div id="study-complete" style="display:none">
+        <div class="study-complete">
+          <div class="complete-icon">🎓</div>
+          <div class="complete-title">Session Complete!</div>
+          <div class="complete-subtitle">You've reviewed all due cards</div>
+          <div class="complete-stats">
+            <div class="stat-item">
+              <div class="stat-value" id="complete-again">0</div>
+              <div class="stat-label">Again</div>
+            </div>
+            <div class="stat-item">
+              <div class="stat-value" id="complete-good">0</div>
+              <div class="stat-label">Good</div>
+            </div>
+            <div class="stat-item">
+              <div class="stat-value" id="complete-easy">0</div>
+              <div class="stat-label">Easy</div>
+            </div>
+          </div>
+          <button class="btn btn-primary" onclick="exitStudy()">Back to Decks</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- STATS VIEW -->
+    <div class="view" id="view-stats">
+      <div class="page-header">
+        <h2>Statistics</h2>
+        <p>Your learning progress over time</p>
+      </div>
+      <div class="stats-grid" id="global-stats"></div>
+      <div class="chart-container">
+        <div class="chart-title">Daily Reviews (last 14 days)</div>
+        <canvas id="chart-reviews" height="120"></canvas>
+      </div>
+      <div class="chart-container">
+        <div class="chart-title">Retention by Deck</div>
+        <canvas id="chart-retention" height="120"></canvas>
+      </div>
+    </div>
+
+    <!-- IMPORT/EXPORT VIEW -->
+    <div class="view" id="view-io">
+      <div class="page-header">
+        <h2>Import / Export</h2>
+        <p>Backup or transfer your decks as JSON</p>
+      </div>
+      <div class="io-actions">
+        <button class="btn btn-primary" onclick="exportAll()">⬇ Export All Decks</button>
+        <label class="btn btn-ghost" style="cursor:pointer">
+          ⬆ Import Decks
+          <input type="file" accept=".json" style="display:none" onchange="importDecks(event)">
+        </label>
+      </div>
+      <div class="card io-info-card">
+        <h3 style="font-size:1rem;margin-bottom:10px">Export format</h3>
+        <pre class="code-preview">{
+  "decks": [...],
+  "cards": [...],
+  "exportDate": "2024-01-01T..."
+}</pre>
+        <p class="io-note">Scheduling data is preserved on export. Import merges with existing data — existing decks with the same ID are skipped.</p>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<!-- MODAL: DECK -->
+<div class="modal-overlay" id="modal-deck">
+  <div class="modal">
+    <h3 id="modal-deck-title">New Deck</h3>
+    <div class="form-group">
+      <label>Deck Name</label>
+      <input type="text" class="form-control" id="input-deck-name" placeholder="e.g. Japanese Vocabulary">
+    </div>
+    <div class="form-group">
+      <label>Description (optional)</label>
+      <input type="text" class="form-control" id="input-deck-desc" placeholder="A short description">
+    </div>
+    <div class="form-actions">
+      <button class="btn btn-ghost" onclick="closeModal('modal-deck')">Cancel</button>
+      <button class="btn btn-primary" onclick="saveDeck()">Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: CARD -->
+<div class="modal-overlay" id="modal-card">
+  <div class="modal">
+    <h3 id="modal-card-title">Add Card</h3>
+    <div class="form-group">
+      <label>Question</label>
+      <textarea class="form-control" id="input-card-q" placeholder="Enter the question or prompt"></textarea>
+    </div>
+    <div class="form-group">
+      <label>Answer</label>
+      <textarea class="form-control" id="input-card-a" placeholder="Enter the answer"></textarea>
+    </div>
+    <div class="form-group">
+      <label>Tags (comma-separated)</label>
+      <input type="text" class="form-control" id="input-card-tags" placeholder="e.g. grammar, N5, verb">
+    </div>
+    <div class="form-actions">
+      <button class="btn btn-ghost" onclick="closeModal('modal-card')">Cancel</button>
+      <button class="btn btn-primary" onclick="saveCard()">Save</button>
+    </div>
+  </div>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>
